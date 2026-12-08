@@ -29,7 +29,7 @@ jobs:
           npm install --legacy-peer-deps
           npm run build
 
-      - name: Generate Android Project & Sync Hardware Plugins
+      - name: Generate Android Project & Sync Hardware Plugins (Capacitor 7)
         run: |
           if [ -d "dist" ]; then
             WEB_DIR="dist"
@@ -41,16 +41,16 @@ jobs:
           fi
 
           npm install --legacy-peer-deps \
-            @capacitor/core \
-            @capacitor/cli \
-            @capacitor/android \
-            @capacitor/camera \
-            @capacitor/geolocation \
-            @capacitor/filesystem \
-            @capacitor/share \
-            @capacitor/network \
-            @capacitor/haptics \
-            @capacitor/status-bar
+            @capacitor/core@7 \
+            @capacitor/cli@7 \
+            @capacitor/android@7 \
+            @capacitor/camera@7 \
+            @capacitor/geolocation@7 \
+            @capacitor/filesystem@7 \
+            @capacitor/share@7 \
+            @capacitor/network@7 \
+            @capacitor/haptics@7 \
+            @capacitor/status-bar@7
 
           rm -f capacitor.config.ts
           cat << EOF > capacitor.config.json
