@@ -1,0 +1,106 @@
+name: Build NetDesign Companion Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set Up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Set Up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install Dependencies & Build Web Bundle
+        run: |
+          npm install --legacy-peer-deps
+          npm run build
+
+      - name: Generate Android Project & Sync Hardware Plugins
+        run: |
+          if [ -d "dist" ]; then
+            WEB_DIR="dist"
+          elif [ -d "build" ]; then
+            WEB_DIR="build"
+          else
+            echo "Error: Neither dist/ nor build/ directory was generated."
+            exit 1
+          fi
+
+          npm install --legacy-peer-deps \
+            @capacitor/core \
+            @capacitor/cli \
+            @capacitor/android \
+            @capacitor/camera \
+            @capacitor/geolocation \
+            @capacitor/filesystem \
+            @capacitor/share \
+            @capacitor/network \
+            @capacitor/haptics \
+            @capacitor/status-bar
+
+          if [ ! -f "capacitor.config.ts" ] && [ ! -f "capacitor.config.json" ]; then
+            npx cap init "NetDesign Companion" "edu.haramaya.netdesign" --web-dir "$WEB_DIR"
+          fi
+
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+
+          npx cap sync android
+
+      - name: Inject Hardware Permissions into Generated AndroidManifest.xml
+        run: |
+          python3 - << 'EOF'
+          manifest_path = "android/app/src/main/AndroidManifest.xml"
+          with open(manifest_path, "r", encoding="utf-8") as f:
+              xml = f.read()
+
+          permissions = [
+              '<uses-permission android:name="android.permission.CAMERA" />',
+              '<uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />',
+              '<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />',
+              '<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />',
+              '<uses-permission android:name="android.permission.RECORD_AUDIO" />',
+              '<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />',
+              '<uses-permission android:name="android.permission.WAKE_LOCK" />',
+              '<uses-permission android:name="android.permission.VIBRATE" />',
+              '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />',
+              '<uses-feature android:name="android.hardware.camera" android:required="false" />',
+              '<uses-feature android:name="android.hardware.location.gps" android:required="false" />',
+          ]
+
+          missing = [p for p in permissions if p not in xml]
+          if missing:
+              block = "\n    ".join(missing) + "\n\n    <application"
+              xml = xml.replace("<application", block, 1)
+              with open(manifest_path, "w", encoding="utf-8") as f:
+                  f.write(xml)
+              print(f"Injected {len(missing)} hardware permissions into AndroidManifest.xml.")
+          EOF
+
+      - name: Build Debug APK with Gradle
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload Downloadable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NetDesign-Companion-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
