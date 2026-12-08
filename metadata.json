@@ -1,0 +1,6 @@
+{
+  "name": "NetDesign Companion",
+  "description": "Offline-first network design engineering workbench for site surveys, VLSM subnetting, Cisco Packet Tracer IOS CLI generation, and hardware BOM estimation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
