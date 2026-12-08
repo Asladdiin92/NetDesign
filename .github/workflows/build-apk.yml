@@ -52,9 +52,14 @@ jobs:
             @capacitor/haptics \
             @capacitor/status-bar
 
-          if [ ! -f "capacitor.config.ts" ] && [ ! -f "capacitor.config.json" ]; then
-            npx cap init "NetDesign Companion" "edu.haramaya.netdesign" --web-dir "$WEB_DIR"
-          fi
+          rm -f capacitor.config.ts
+          cat << EOF > capacitor.config.json
+          {
+            "appId": "edu.haramaya.netdesign",
+            "appName": "NetDesign Companion",
+            "webDir": "$WEB_DIR"
+          }
+          EOF
 
           if [ ! -d "android" ]; then
             npx cap add android
